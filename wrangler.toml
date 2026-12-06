@@ -5,7 +5,7 @@ pages_build_output_dir = "./dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "rph-smart-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "479f3330-5cab-42d0-8905-b91a13620225"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
