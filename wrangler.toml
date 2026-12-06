@@ -1,0 +1,13 @@
+name = "rph-smart-praktikum"
+compatibility_date = "2025-01-15"
+pages_build_output_dir = "./dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rph-smart-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "rph-smart-files"
