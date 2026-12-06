@@ -1,4 +1,4 @@
-import { json, hashPassword, randomToken, sha256, setSessionCookie } from "../../src/lib/server";
+import { json, hashPassword, randomToken, sha256, setSessionCookie } from "../../../src/lib/server";
 
 export async function onRequestPost({ request, env }: any) {
   const body = await request.json().catch(() => ({}));
