@@ -1,3 +1,1 @@
-export async function onRequestGet() {
-  return Response.json({ ok: true, app: "RPH Smart", version: "1.0.0" });
-}
+export const onRequestGet: PagesFunction = async () => new Response(JSON.stringify({ok:true,service:'RPH Smart API',version:'1.0.0'}),{headers:{'content-type':'application/json; charset=utf-8'}});
