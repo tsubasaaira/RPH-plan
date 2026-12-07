@@ -5,3 +5,26 @@
 @media(max-width:850px){.sidebar{width:70px;padding:18px 9px}.brand{justify-content:center;padding:0 0 20px}.brand>div:last-child,.nav-caption,.nav-item span,.nav-arrow,.user-info,.logout{display:none}.nav-item{justify-content:center;padding:12px}.user-mini{justify-content:center;padding:8px 0}.main-area{margin-left:70px;width:calc(100% - 70px);padding:22px 18px}.editor-layout{grid-template-columns:1fr}.editor-side{position:static;grid-template-columns:1fr 1fr}.dashboard-grid,.two-col{grid-template-columns:1fr}.auth-page{grid-template-columns:.8fr 1fr}.auth-art{padding:28px 7%}}
 @media(max-width:600px){.main-area{padding:17px 12px}.topbar h1{font-size:22px}.topbar p{font-size:11px}.status-pill{display:none}.welcome-banner{padding:22px}.banner-icon{display:none}.stats-grid{gap:9px}.stat-card{padding:13px;grid-template-columns:34px 1fr;column-gap:8px}.stat-icon{width:34px;height:34px}.stat-card b{font-size:21px}.stat-card span{font-size:10px}.stat-card small{font-size:9px}.editor-side{grid-template-columns:1fr}.form-grid,.form-grid.three{grid-template-columns:1fr}.span-2{grid-column:auto}.page-heading{align-items:flex-start;gap:8px}.page-heading h2{font-size:16px}.page-heading p{max-width:260px;line-height:1.5}.calendar-cell{min-height:65px;padding:4px}.calendar-event{font-size:8px;padding:3px}.calendar-grid{gap:3px}.calendar-head .btn{font-size:9px;padding:8px}.calendar-head h3{font-size:13px}.auth-page{display:block}.auth-art{display:none}.auth-form-side{min-height:100vh;padding:25px}.mobile-logo{display:flex;align-items:center;gap:8px;color:#173b56;font:800 18px Manrope;margin-bottom:45px}.action-bar .btn{flex:1}.card{padding:15px}}
 @media print{.sidebar,.topbar,.page-heading,.editor-side,.action-bar,.footer{display:none!important}.main-area{margin:0;padding:0;width:100%}.editor-layout{display:block}.editor-main>.card{break-inside:avoid;box-shadow:none;border:0}.app-shell{display:block}.step-editor{break-inside:avoid}.field input,.field textarea{border:0;padding:2px}.ai-result{display:none}}
+
+
+/* Template-based RPH preview */
+.rph-preview-table{width:100%;border-collapse:collapse;table-layout:fixed;margin:14px 0;font-size:12px;background:#fff}
+.rph-preview-table th,.rph-preview-table td{border:1px solid #64748b;padding:9px;vertical-align:top;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+.rph-preview-table th{background:#e8edf5;font-weight:700;text-align:center}
+.rph-preview-table th:nth-child(1){width:16%}
+.rph-preview-table th:nth-child(2){width:26%}
+.rph-preview-table th:nth-child(3){width:30%}
+.rph-preview-table th:nth-child(4){width:28%}
+@media print{
+ .sidebar,.topbar,.editor-side,.page-heading,.action-bar,.btn,.nav-caption,.footer{display:none!important}
+ .app-shell,.main-area,.editor-layout,.editor-main{display:block!important;width:100%!important;margin:0!important;padding:0!important}
+ .card{box-shadow:none!important;border:0!important;padding:0!important;break-inside:avoid}
+ .rph-preview-table{font-size:9pt}
+}
+
+@media print{
+ .editor-main>.card:not(.rph-output){display:none!important}
+ .rph-output .form-grid,.rph-output .step-editor,.rph-output .card-title-row{display:none!important}
+ .rph-output .preview{display:block!important}
+ .rph-output{display:block!important}
+}

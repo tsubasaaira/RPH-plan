@@ -1,18 +1,20 @@
 {
-  "name": "rph-smart-cloudflare",
+  "name": "rph-smart-praktikum",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler pages deploy dist --project-name rph-smart-praktikum"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "firebase": "^12.0.0",
+    "mammoth": "^1.9.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20241230.0",

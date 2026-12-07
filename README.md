@@ -1,178 +1,168 @@
-# RPH Smart — Cloudflare Pages + D1 + R2
+# RPH Smart Praktikum — Firebase + Cloudflare Pages
 
-A multi-user practicum workspace for primary-school teachers. This repository is a deployable React + Vite application with Cloudflare Pages Functions, D1 database, R2 file storage and an AI endpoint powered by the OpenAI Responses API.
+A multi-user practicum workspace for primary-school teachers. This version follows the lightweight architecture used by the Misi Pulau SKUAD project, but uses a **separate Firebase project** (`rph-smart-praktikum`). It does not use Cloudflare D1, Cloudflare R2, Firebase Storage, or a service-account JSON file.
 
-## Features included
+## Included modules
 
-- Multi-user registration and login (each user can only access their own records and uploaded files).
-- RPH generator for Bahasa Melayu and Pendidikan Seni Visual, Tahun 1–6.
-- AI-assisted RPH planning, co-curricular plans, follow-up actions, daily reflections and weekly journals.
-- Co-curricular RPH, PBD records (TP1–TP6 entered by the teacher), follow-up notes, daily reflections and weekly journals.
-- Practicum calendar and RPH records.
-- RPT, DSKP and RPH-template document uploads to Cloudflare R2.
-- Word-compatible `.doc` export for RPH and browser print-to-PDF.
-- PBD CSV export.
-- Cloudflare D1 storage for records and users; R2 for documents.
+- Email/password registration and login using Firebase Authentication.
+- User-private RPH records for Bahasa Melayu and Pendidikan Seni Visual, Tahun 1–6.
+- AI-assisted RPH drafting using Gemini.
+- RPH Kokurikulum.
+- PBD records and CSV export (TP is entered/verified by the teacher).
+- Practicum calendar.
+- Catatan tindakan susulan.
+- Refleksi harian.
+- Jurnal mingguan.
+- RPT, DSKP and RPH-template reference records.
+- Word-compatible RPH export and browser print-to-PDF.
+- Original uploaded reference files saved in browser IndexedDB; pasted document text saved in Firestore and sent to Gemini as context.
 
 ## Architecture
 
-- **Frontend:** React + TypeScript + Vite
-- **Hosting/API:** Cloudflare Pages + Pages Functions
-- **Database:** Cloudflare D1
-- **Document storage:** Cloudflare R2
-- **AI:** OpenAI Responses API called server-side from Pages Functions
+- Frontend: React + TypeScript + Vite
+- Hosting: Cloudflare Pages
+- Backend: Cloudflare Pages Functions
+- User accounts: Firebase Authentication (Email/Password)
+- Database: Firebase Firestore
+- AI: Gemini API called server-side from `functions/api/ai.ts`
+- Original uploaded documents: IndexedDB in the current browser profile/device
 
-The OpenAI key is never placed in browser code. Set it as a Cloudflare Pages secret.
+No Cloudflare D1 or R2 resources are required.
 
-## 1. Requirements
+## 1. Firebase project setup
 
-Install:
-- Node.js 20 or newer
-- npm
-- A Cloudflare account
-- Wrangler CLI (installed locally through this project's dev dependencies)
+This repository is configured for Firebase project ID `rph-smart-praktikum`.
+
+In Firebase Console:
+
+1. Authentication → Sign-in method → enable **Email/Password**.
+2. Firestore Database → create a database (Production mode).
+3. Firestore → Rules → paste the rules from `firestore.rules` and click Publish.
+4. Authentication → Settings → Authorized domains → add your Cloudflare Pages domain, e.g. `rph-smart-praktikum.pages.dev` after the Pages project has been created.
+
+The Firebase Web configuration is in `src/lib/firebase.ts`. Firebase Web API keys identify the project and are not service-account private keys. Firestore Security Rules are essential: do not use open/test rules for a public deployment.
+
+### Firestore data structure
+
+```text
+users/{firebaseUid}/records/{recordId}
+users/{firebaseUid}/resources/{resourceId}
+```
+
+The provided rules allow an authenticated user to access only their own `/users/{uid}/...` documents.
 
 ## 2. Install dependencies
 
+Node.js 20+ is recommended.
+
 ```bash
 npm install
+```
+
+## 3. Configure Gemini AI
+
+Create a Gemini API key in Google AI Studio. In Cloudflare Dashboard:
+
+Workers & Pages → `rph-smart-praktikum` → Settings → Variables and Secrets → Add a **secret**:
+
+- Name: `GEMINI_API_KEY`
+- Value: your Gemini API key
+
+Optional plain-text variable:
+
+- `GEMINI_MODEL` = `gemini-2.5-flash-lite`
+
+Do not put the Gemini API key in `src/`, a `VITE_*` variable, or GitHub. The AI endpoint verifies the Firebase ID token before calling Gemini. The Firebase project ID used by the endpoint is set to `rph-smart-praktikum` in `functions/api/ai.ts`.
+
+For local Pages Functions testing, copy `.dev.vars.example` to `.dev.vars` and enter the key. `.dev.vars` is ignored by Git.
+
+## 4. Deploy to Cloudflare Pages
+
+Push this project to a GitHub repository, then in Cloudflare:
+
+Workers & Pages → Create → Pages → Connect to Git.
+
+Build settings:
+
+- Framework preset: Vite
+- Build command: `npm run build`
+- Build output directory: `dist`
+- Production branch: `main` (or the branch used by your repository)
+
+The `wrangler.toml` file sets the Pages output directory. No D1 or R2 binding is needed.
+
+Alternatively, deploy with Wrangler:
+
+```bash
 npx wrangler login
-```
-
-## 3. Create the Cloudflare resources
-
-Create a Pages project:
-
-```bash
 npx wrangler pages project create rph-smart-praktikum
-```
-
-Create a D1 database:
-
-```bash
-npx wrangler d1 create rph-smart-db
-```
-
-The D1 command prints a `database_id`. Copy it into `wrangler.toml`, replacing:
-
-```toml
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
-```
-
-Create the R2 bucket:
-
-```bash
-npx wrangler r2 bucket create rph-smart-files
-```
-
-## 4. Apply the database migration
-
-From the project root:
-
-```bash
-npx wrangler d1 migrations apply rph-smart-db --remote
-```
-
-The migration creates user, session, record and uploaded-file tables.
-
-## 5. Configure the AI key
-
-Set the OpenAI API key as a Cloudflare Pages secret:
-
-```bash
-npx wrangler pages secret put OPENAI_API_KEY --project-name rph-smart-praktikum
-```
-
-Paste the API key when prompted. Do not put the key in `src/`, `index.html`, Git, or a public `.env` file.
-
-Optional model variable can be set in Cloudflare Dashboard:
-- Workers & Pages → `rph-smart-praktikum` → Settings → Variables and Secrets
-- Add variable `OPENAI_MODEL` with a model available to your OpenAI API account, for example `gpt-4.1-mini`.
-
-The AI endpoint uses `OPENAI_MODEL` if set; otherwise it defaults to `gpt-4.1-mini`.
-
-## 6. Deploy to Cloudflare Pages
-
-```bash
 npm run build
 npx wrangler pages deploy dist --project-name rph-smart-praktikum
 ```
 
-Your app will be available at the `*.pages.dev` URL shown by Wrangler. Add a custom domain from the Cloudflare Pages dashboard if desired.
+After the first deployment, add the exact `*.pages.dev` hostname to Firebase Authentication → Settings → Authorized domains.
 
-The `wrangler.toml` file binds:
-- D1 binding name `DB`
-- R2 binding name `FILES`
+## 5. Local development
 
-Do not rename these bindings unless you also update the Functions code.
+```bash
+npm run dev
+```
 
-## 7. Local development with Cloudflare bindings
-
-For local Pages Functions development, build first and run Pages dev:
+For local testing of the Pages Function, create `.dev.vars` based on `.dev.vars.example` and use:
 
 ```bash
 npm run build
 npx wrangler pages dev dist
 ```
 
-For local AI testing, create `.dev.vars` in the project root (do not commit it):
+## Storage behavior and limitations
 
-```dotenv
-OPENAI_API_KEY="your-openai-api-key"
-OPENAI_MODEL="gpt-4.1-mini"
-```
+- RPH, PBD, calendar, reflections, journals, follow-up notes, co-curricular plans and document reference text are stored in Firestore under the signed-in user's UID.
+- The original uploaded PDF/Word/Excel/PowerPoint file is stored only in IndexedDB in the current browser profile/device. It is not uploaded to the cloud and will not automatically appear on another device. Clearing browser site data may remove it.
+- This version does not automatically extract text from PDF/DOCX. Copy relevant text from the document and paste it into the reference text field so it can be saved in Firestore and used as AI context.
+- Each saved reference text is limited to 100,000 characters. Up to eight matching-subject documents, 12,000 characters each, are included in an AI request.
+- AI-generated RPH content is a draft. Verify all SK/SP codes against the official DSKP. AI must not determine a pupil's TP.
+- The Word export is a Word-compatible `.doc` file. PDF export uses the browser print dialog → Save as PDF.
 
-Use remote D1/R2 bindings only if you intentionally want local development to access the production resources. Prefer creating separate development D1/R2 resources for testing.
+## Cost notes
 
-## Account and privacy model
+Cloudflare Pages has a free tier. Firebase Authentication and Firestore have free quotas subject to Firebase plan limits and usage. Gemini API access may have separate free quotas or charges depending on model, region and current Google AI Studio terms. Check each provider's current limits before public or high-volume use.
 
-- Users self-register with name, email and a password of at least 10 characters.
-- Passwords are hashed with PBKDF2-SHA-256 before storage.
-- Session tokens are random, stored hashed in D1 and sent in an HttpOnly, Secure, SameSite=Lax cookie.
-- Every record and uploaded document is scoped to the logged-in user ID.
-- Uploaded documents are limited to 15 MB each and stored privately in R2.
-- There is no administrator dashboard, email verification, password reset or invitation-only registration in this initial version. Anyone who can reach the site can register an account.
-- Add Cloudflare Turnstile/rate limiting and an email verification/password recovery flow before using this for a large public audience.
+## Security notes
 
-## Important notes about AI and teaching documents
+- Firebase Authentication handles password storage; this application does not store raw passwords.
+- Firestore Rules isolate each user's documents by Firebase UID.
+- Gemini API key is stored as a Cloudflare secret and is not sent to the browser.
+- The AI endpoint verifies Firebase ID tokens using Google's public signing keys.
+- Before public launch, consider email verification, account recovery, abuse protection/rate limiting, and a privacy notice.
 
-- AI suggestions are drafts. Teachers must review all output before classroom use.
-- AI must not invent DSKP Standard Kandungan (SK) or Standard Pembelajaran (SP). Enter and verify these against the official DSKP.
-- The current upload module stores RPT, DSKP and template files in R2. It does **not** parse uploaded files or automatically inject their content into AI prompts yet.
-- PBD TP is entered by the teacher. AI does not decide a pupil's TP.
-- The RPH Word export is a Word-compatible document. For PDF, use the browser print dialog and select “Save as PDF”.
+## API
 
-## API routes
+- `POST /api/ai` — authenticated Gemini generation endpoint.
 
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `POST /api/auth/logout`
-- `GET /api/auth/me`
-- `GET|POST|DELETE /api/records`
-- `GET|POST|DELETE /api/files`
-- `GET /api/files/:id` (authenticated download)
-- `POST /api/ai`
-- `GET /api/health`
-
-## Project structure
+## Main structure
 
 ```text
-rph-smart-cloudflare/
-├── functions/
-│   ├── _middleware.ts
-│   └── api/
-│       ├── ai.ts
-│       ├── auth/
-│       ├── files.ts
-│       ├── files/[id].ts
-│       └── records.ts
-├── migrations/0001_init.sql
-├── src/
-│   ├── lib/server.ts
-│   ├── main.tsx
-│   └── style.css
+rph-smart-firebase/
+├── functions/api/ai.ts
+├── firestore.rules
+├── src/lib/firebase.ts
+├── src/main.tsx
+├── src/style.css
 ├── index.html
 ├── package.json
 ├── vite.config.ts
 └── wrangler.toml
 ```
+
+
+## Gemini model configuration
+The default model is `gemini-3.5-flash-lite`. If a `GEMINI_MODEL` variable already exists in Cloudflare Pages, update it to exactly `gemini-3.5-flash-lite` or remove it to use the source-code default. Then redeploy. Do not keep the old `gemini-2.5-flash-lite` value: Google has restricted/retired access to the 2.5 model family for new projects, which can produce HTTP 404.
+
+
+## RPH template-based generator update
+- The RPH Generator now asks Gemini for a structured JSON RPH with the uploaded sample's 1–17 sections, 18th four-column PdP table, and reflection/supervisor/appendix areas.
+- DOCX template uploads are text-extracted in the browser using Mammoth and the extracted text is saved with the resource metadata in Firestore.
+- The generated sections and PdP table can be edited before saving or exporting.
+- Word export is a Word-compatible `.doc` HTML document with the template's numbered sections and four-column table. PDF uses the browser print dialog.
+- Install the added dependency with `npm install` before running `npm run build`.
